@@ -74,6 +74,22 @@
                         </p>
                     </div>
                 </div>
+
+                <!-- Right Action Buttons (Upload & Logout) -->
+                <div id="adminActions" class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full sm:w-auto">
+                    <button onclick="openUploadModal()" 
+                            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 bg-themeOrange hover:bg-themeOrangeHover text-white px-4 py-2.5 rounded-lg font-semibold text-sm transition-all shadow-sm active:scale-95">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                        <span>Upload Notice</span>
+                    </button>
+                    
+                    <!-- Logout Button -->
+                    <button onclick="handleLogout()" title="Logout of Session"
+                            class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-bold text-red-600 hover:text-white bg-red-50 hover:bg-red-600 border border-red-200 rounded-lg transition-all shadow-2xs active:scale-95 ml-auto sm:ml-0">
+                        <i class="fa-solid fa-right-from-bracket text-xs"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Filters & Counter -->
@@ -84,6 +100,16 @@
                         Total Notices: <span id="count-notice">0</span>
                     </span>
                 </div>
+
+                <!-- Search Control -->
+                <div class="flex items-center gap-3">
+                    <div class="relative flex-1 sm:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                        <input type="text" id="searchInput" oninput="renderTable()" 
+                               placeholder="Search title..." 
+                               class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors">
+                    </div>
+                </div>
             </div>
 
             <!-- Table Container -->
@@ -93,10 +119,10 @@
                         <thead>
                             <tr class="bg-themeOrange text-white font-bold text-xs uppercase tracking-wider">
                                 <th class="py-3 px-3 w-12 text-center">Type</th>
-                                <th class="py-3 px-3 w-1/3">Title & Subject</th>
+                                <th class="py-3 px-3 w-1/2">Title & Subject</th>
                                 <th class="py-3 px-3">Publish Date</th>
                                 <th class="py-3 px-3">Closing Date</th>
-                                <th class="py-3 px-3 text-center">Download</th>
+                                <th id="actionsHeader" class="py-3 px-3 text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="documentTableBody" class="divide-y divide-gray-100 bg-white text-xs">
@@ -110,21 +136,21 @@
                     <i class="fa-solid fa-circle-info text-2xl text-themeOrange mb-2"></i>
                     <p class="text-xs font-semibold text-gray-600">No notices found matching your criteria.</p>
                 </div>
+            </div>
 
-                <!-- Pagination Controls -->
-                <div id="paginationControls" class="hidden flex items-center justify-between px-4 py-3 bg-gray-50/80 border-t border-gray-100 text-xs">
-                    <span id="pageInfo" class="font-semibold text-gray-600">Page 1 of 1</span>
-                    <div class="flex items-center gap-2">
-                        <button id="prevPageBtn" onclick="changePage(-1)" 
-                                class="px-3 py-1.5 font-bold text-themeOrange bg-white border border-orange-200 rounded-lg hover:bg-themeOrange hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
-                            Previous
-                        </button>
-                        <button id="nextPageBtn" onclick="changePage(1)" 
-                                class="px-3 py-1.5 font-bold text-themeOrange bg-white border border-orange-200 rounded-lg hover:bg-themeOrange hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
-                            Next Page
-                        </button>
-                    </div>
-                </div>
+            <!-- Pagination Controls (bottom right corner, shown when > 10 notices) -->
+            <div id="paginationControls" class="hidden mt-4 flex justify-end items-center gap-2">
+                <button id="prevPageBtn" onclick="changePage(-1)" 
+                        class="px-3 py-1.5 text-xs font-semibold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                    Prev
+                </button>
+                <span id="pageInfo" class="text-xs font-bold text-gray-600 px-2">
+                    Page 1 of 1
+                </span>
+                <button id="nextPageBtn" onclick="changePage(1)" 
+                        class="px-3 py-1.5 text-xs font-semibold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                    Next
+                </button>
             </div>
 
         </div>
@@ -150,14 +176,10 @@
             <div class="mt-4 space-y-3 text-xs sm:text-sm text-gray-600">
                 <div class="grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-lg border border-gray-100">
                     <div>
-                        <span class="block text-[11px] font-bold text-gray-400 uppercase">Memo No.</span>
-                        <span id="viewMemo" class="font-semibold text-gray-800"></span>
-                    </div>
-                    <div>
                         <span class="block text-[11px] font-bold text-gray-400 uppercase">Publish Date</span>
                         <span id="viewPublish" class="font-semibold text-gray-800"></span>
                     </div>
-                    <div class="col-span-2">
+                    <div>
                         <span class="block text-[11px] font-bold text-gray-400 uppercase">Closing Date</span>
                         <span id="viewClosing" class="font-semibold text-gray-800"></span>
                     </div>
@@ -197,9 +219,9 @@
     <!-- Firebase SDK Imports & Application Script -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { getStorage, ref, listAll, getDownloadURL, getMetadata } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
         // Firebase Configuration provided by user
         const firebaseConfig = {
@@ -209,7 +231,7 @@
             projectId: "harishchandrapur1",
             storageBucket: "harishchandrapur1.firebasestorage.app",
             messagingSenderId: "590408348445",
-            appId: "1:59041e230817ddfb4f67f4"
+            appId: "1:590408348445:web:ab04cdb1ec40652f4f67f4"
         };
 
         // Initialize Firebase
@@ -224,7 +246,7 @@
         let items = [];
         let useLocalStorageFallback = false;
         let currentPage = 1;
-        const ITEMS_PER_PAGE = 10;
+        const itemsPerPage = 10;
 
         // Local Storage Helpers for Permission Fallback
         const LOCAL_STORAGE_KEY = 'harishchandrapur1_notices';
@@ -255,8 +277,38 @@
             return [];
         }
 
+        // Session Guard: Redirect to Login.html if user is not logged in
+        function checkAuthSession() {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                try {
+                    if (window.location.protocol === 'blob:') {
+                        console.warn('Preview environment detected (blob URL). Redirect to Login.html skipped.');
+                        return true;
+                    }
+                    window.location.replace('Login.html');
+                    return false;
+                } catch (err) {
+                    console.warn('Redirect to Login.html failed:', err.message);
+                    return true;
+                }
+            }
+            return true;
+        }
+
         // Initialize Application & Authenticate
         window.addEventListener('DOMContentLoaded', async () => {
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
+            const adminActions = document.getElementById('adminActions');
+            if (!isLoggedIn && adminActions) {
+                adminActions.classList.add('hidden');
+            }
+
+            const publishInput = document.getElementById('publishDate');
+            if (publishInput) {
+                publishInput.valueAsDate = new Date();
+            }
+
             try {
                 await signInAnonymously(auth);
             } catch (err) {
@@ -273,113 +325,83 @@
             }
         });
 
-        // Fetch notices directly from Firebase Storage ('notices/' folder)
-        async function fetchNoticesFromStorage() {
-            const storageListRef = ref(storage, 'notices');
-            const res = await listAll(storageListRef);
-            const storageItems = await Promise.all(
-                res.items.map(async (itemRef) => {
-                    const [url, meta] = await Promise.all([
-                        getDownloadURL(itemRef),
-                        getMetadata(itemRef).catch(() => null)
-                    ]);
-
-                    // Clean up timestamp prefix if uploaded as "{timestamp}_{filename}"
-                    const rawName = itemRef.name;
-                    const cleanName = rawName.replace(/^\d+_/, '');
-                    const titleFromName = cleanName.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-                    const createdDate = meta && meta.timeCreated ? meta.timeCreated.split('T')[0] : '';
-
-                    return {
-                        id: 'storage-' + encodeURIComponent(rawName),
-                        memoNo: (meta && meta.customMetadata && meta.customMetadata.memoNo) || 'N/A',
-                        title: (meta && meta.customMetadata && meta.customMetadata.title) || titleFromName || cleanName,
-                        publishDate: (meta && meta.customMetadata && meta.customMetadata.publishDate) || createdDate,
-                        closingDate: (meta && meta.customMetadata && meta.customMetadata.closingDate) || '',
-                        fileName: cleanName,
-                        fileUrl: url
-                    };
-                })
-            );
-            // Sort newest first by publishDate
-            return storageItems.sort((a, b) => (b.publishDate || '').localeCompare(a.publishDate || ''));
-        }
-
-        // Real-time Firestore Listener with Firebase Storage & Local Storage Fallback
+        // Real-time Firestore Listener with Permission Fallback
         function subscribeToFirestoreData() {
-            onSnapshot(itemsCollectionRef, async (snapshot) => {
-                const firestoreItems = [];
+            onSnapshot(itemsCollectionRef, (snapshot) => {
+                items = [];
                 snapshot.forEach((docSnap) => {
-                    firestoreItems.push({ id: docSnap.id, ...docSnap.data() });
+                    items.push({ id: docSnap.id, ...docSnap.data() });
                 });
-
-                if (firestoreItems.length > 0) {
-                    items = firestoreItems;
-                    renderTable();
-                } else {
-                    // If Firestore has no records, load directly from Firebase Storage
-                    try {
-                        items = await fetchNoticesFromStorage();
-                    } catch (storageErr) {
-                        console.warn("Firebase Storage load failed, checking local storage:", storageErr.message);
-                        items = getLocalItems();
-                    }
-                    renderTable();
+                renderTable();
+            }, (error) => {
+                console.warn("Firestore sync warning/permission restriction, switching to persistent local storage mode:", error.message);
+                useLocalStorageFallback = true;
+                
+                let localData = getLocalItems();
+                if (!localData || localData.length === 0) {
+                    localData = getInitialDemoItems();
+                    saveLocalItems(localData);
                 }
-            }, async (error) => {
-                console.warn("Firestore sync warning/permission restriction, attempting Firebase Storage & local storage fallback:", error.message);
-                try {
-                    items = await fetchNoticesFromStorage();
-                } catch (storageErr) {
-                    console.warn("Firebase Storage fallback failed, using local storage:", storageErr.message);
-                    useLocalStorageFallback = true;
-                    let localData = getLocalItems();
-                    if (!localData || localData.length === 0) {
-                        localData = getInitialDemoItems();
-                        saveLocalItems(localData);
-                    }
-                    items = localData;
-                }
+                items = localData;
                 renderTable();
             });
         }
 
         window.changePage = function(delta) {
-            const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE) || 1;
-            const newPage = currentPage + delta;
-            if (newPage >= 1 && newPage <= totalPages) {
-                currentPage = newPage;
-                renderTable();
-            }
+            currentPage += delta;
+            renderTable(false);
         };
 
-        window.renderTable = function() {
+        window.renderTable = function(resetPage = true) {
+            const searchInput = document.getElementById('searchInput');
+            const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
             const tbody = document.getElementById('documentTableBody');
             const emptyState = document.getElementById('emptyState');
             const paginationControls = document.getElementById('paginationControls');
             const pageInfo = document.getElementById('pageInfo');
             const prevPageBtn = document.getElementById('prevPageBtn');
             const nextPageBtn = document.getElementById('nextPageBtn');
+            const actionsHeader = document.getElementById('actionsHeader');
+            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
+
+            if (actionsHeader) {
+                actionsHeader.innerText = isLoggedIn ? 'Actions' : 'Download Links';
+            }
+
+            if (resetPage) currentPage = 1;
 
             const noticeCount = document.getElementById('count-notice');
             if (noticeCount) noticeCount.innerText = items.length;
 
-            let filtered = items;
-            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            let filtered = items.filter(item => {
+                return (item.title || '').toLowerCase().includes(searchVal);
+            });
+
+            const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
             if (currentPage > totalPages) currentPage = totalPages;
             if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+            if (paginationControls) {
+                if (filtered.length > itemsPerPage) {
+                    paginationControls.classList.remove('hidden');
+                    if (pageInfo) pageInfo.innerText = `Page ${currentPage} of ${totalPages}`;
+                    if (prevPageBtn) prevPageBtn.disabled = currentPage === 1;
+                    if (nextPageBtn) nextPageBtn.disabled = currentPage === totalPages;
+                } else {
+                    paginationControls.classList.add('hidden');
+                }
+            }
 
             if (!tbody) return;
             tbody.innerHTML = '';
 
             if (filtered.length === 0) {
                 if (emptyState) emptyState.classList.remove('hidden');
-                if (paginationControls) paginationControls.classList.add('hidden');
             } else {
                 if (emptyState) emptyState.classList.add('hidden');
-
-                const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-                const paginatedItems = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
                 paginatedItems.forEach(item => {
                     const tr = document.createElement('tr');
@@ -401,28 +423,32 @@
                             ${formatDate(item.closingDate)}
                         </td>
                         <td class="py-2.5 px-3 text-center">
+                            ${isLoggedIn ? `
                             <div class="flex items-center justify-center gap-1">
-                                <button onclick="downloadItem('${item.id}')" title="Download Document" 
-                                        class="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded transition-colors">
-                                    <i class="fa-solid fa-download text-[10px]"></i>
-                                    <span>Download</span>
+                                <button onclick="viewItem('${item.id}')" title="View Document Details" 
+                                        class="p-1 text-gray-500 hover:text-themeOrange hover:bg-orange-50 rounded transition-colors">
+                                    <i class="fa-solid fa-eye text-xs"></i>
+                                </button>
+                                <button onclick="editItem('${item.id}')" title="Edit Item" 
+                                        class="p-1 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button onclick="deleteItem('${item.id}')" title="Delete Item" 
+                                        class="p-1 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
                                 </button>
                             </div>
+                            ` : `
+                            <button onclick="downloadItem('${item.id}')" title="Download Notice PDF" 
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded-lg transition-colors">
+                                <i class="fa-solid fa-download text-[10px]"></i>
+                                <span>Download</span>
+                            </button>
+                            `}
                         </td>
                     `;
                     tbody.appendChild(tr);
                 });
-
-                if (paginationControls) {
-                    if (filtered.length > ITEMS_PER_PAGE) {
-                        paginationControls.classList.remove('hidden');
-                        if (pageInfo) pageInfo.innerText = `Page ${currentPage} of ${totalPages}`;
-                        if (prevPageBtn) prevPageBtn.disabled = currentPage === 1;
-                        if (nextPageBtn) nextPageBtn.disabled = currentPage === totalPages;
-                    } else {
-                        paginationControls.classList.add('hidden');
-                    }
-                }
             }
         };
 
@@ -440,7 +466,7 @@
                 a.click();
                 document.body.removeChild(a);
             } else {
-                const blob = new Blob([`Document Content for Memo: ${item.memoNo}\nTitle: ${item.title}`], { type: 'application/pdf' });
+                const blob = new Blob([`Document Content\nTitle: ${item.title}`], { type: 'application/pdf' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -452,13 +478,248 @@
             }
         };
 
+        window.openUploadModal = function() {
+            const form = document.getElementById('itemForm');
+            if (form) form.reset();
+            
+            document.getElementById('editId').value = '';
+            document.getElementById('modalHeaderTitle').innerText = 'Upload New Notice';
+
+            const publishInput = document.getElementById('publishDate');
+            if (publishInput) publishInput.valueAsDate = new Date();
+
+            const filePreview = document.getElementById('editFilePreview');
+            if (filePreview) filePreview.classList.add('hidden');
+
+            const modal = document.getElementById('uploadModal');
+            const container = document.getElementById('uploadModalContainer');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            container.classList.remove('scale-95');
+            container.classList.add('scale-100');
+        };
+
+        window.closeUploadModal = function() {
+            const modal = document.getElementById('uploadModal');
+            const container = document.getElementById('uploadModalContainer');
+            container.classList.remove('scale-100');
+            container.classList.add('scale-95');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        };
+
+        window.handleFormSubmit = async function(e) {
+            e.preventDefault();
+            const saveBtn = document.getElementById('saveBtn');
+            const saveBtnText = document.getElementById('saveBtnText');
+
+            if (saveBtn && saveBtnText) {
+                saveBtn.disabled = true;
+                saveBtnText.innerText = 'Saving...';
+            }
+
+            const editId = document.getElementById('editId').value;
+            const title = document.getElementById('itemTitle').value;
+            const publishDate = document.getElementById('publishDate').value;
+            const closingDate = document.getElementById('closingDate').value;
+            const fileInput = document.getElementById('fileInput');
+
+            let fileName = 'Document_Attachment.pdf';
+            let fileData = null;
+            let fileUrl = null;
+
+            if (fileInput.files && fileInput.files[0]) {
+                const file = fileInput.files[0];
+                fileName = file.name;
+
+                // 1. Upload PDF directly to Firebase Storage bucket
+                try {
+                    const storagePath = `notices/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+                    const storageRef = ref(storage, storagePath);
+                    const uploadSnapshot = await uploadBytes(storageRef, file);
+                    fileUrl = await getDownloadURL(uploadSnapshot.ref);
+                } catch (storageErr) {
+                    console.warn("Firebase Storage upload failed or restricted, falling back to Base64 data:", storageErr.message);
+                    // Fallback to reading as Data URL if Storage rules block the upload
+                    fileData = await new Promise((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = (event) => resolve(event.target.result);
+                        reader.onerror = () => resolve(null);
+                        reader.readAsDataURL(file);
+                    });
+                }
+            }
+
+            try {
+                if (useLocalStorageFallback) {
+                    let localItems = getLocalItems();
+                    if (editId) {
+                        localItems = localItems.map(item => {
+                            if (item.id === editId) {
+                                return {
+                                    ...item,
+                                    type: 'notice',
+                                    title,
+                                    publishDate,
+                                    closingDate,
+                                    fileName: fileInput.files[0] ? fileName : (item.fileName || 'document.pdf'),
+                                    fileUrl: fileUrl || item.fileUrl || null,
+                                    fileData: fileData || item.fileData || null,
+                                    updatedAt: new Date().toISOString()
+                                };
+                            }
+                            return item;
+                        });
+                    } else {
+                        const newItem = {
+                            id: 'local-' + Date.now(),
+                            type: 'notice',
+                            title,
+                            publishDate,
+                            closingDate,
+                            fileName,
+                            fileUrl,
+                            fileData,
+                            createdAt: new Date().toISOString()
+                        };
+                        localItems.unshift(newItem);
+                    }
+                    saveLocalItems(localItems);
+                    items = localItems;
+                    renderTable();
+                } else {
+                    if (editId) {
+                        const docRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'notices', editId);
+                        const existingItem = items.find(i => i.id === editId);
+                        
+                        const updatePayload = {
+                            type: 'notice',
+                            title,
+                            publishDate,
+                            closingDate,
+                            fileName: fileInput.files[0] ? fileName : (existingItem ? existingItem.fileName : 'document.pdf'),
+                            updatedAt: new Date().toISOString()
+                        };
+
+                        if (fileUrl) updatePayload.fileUrl = fileUrl;
+                        if (fileData) updatePayload.fileData = fileData;
+
+                        await updateDoc(docRef, updatePayload);
+                    } else {
+                        const newPayload = {
+                            type: 'notice',
+                            title,
+                            publishDate,
+                            closingDate,
+                            fileName,
+                            createdAt: new Date().toISOString()
+                        };
+
+                        if (fileUrl) newPayload.fileUrl = fileUrl;
+                        if (fileData) newPayload.fileData = fileData;
+
+                        await addDoc(itemsCollectionRef, newPayload);
+                    }
+                }
+            } catch (err) {
+                console.warn("Firestore write restricted, falling back to local storage:", err);
+                useLocalStorageFallback = true;
+                let localItems = getLocalItems();
+                const newItem = {
+                    id: 'local-' + Date.now(),
+                    type: 'notice', title, publishDate, closingDate, fileName, fileUrl, fileData,
+                    createdAt: new Date().toISOString()
+                };
+                localItems.unshift(newItem);
+                saveLocalItems(localItems);
+                items = localItems;
+                renderTable();
+            } finally {
+                if (saveBtn && saveBtnText) {
+                    saveBtn.disabled = false;
+                    saveBtnText.innerText = 'Save Notice';
+                }
+                closeUploadModal();
+            }
+        };
+
+        window.editItem = function(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('editId').value = item.id;
+            document.getElementById('modalHeaderTitle').innerText = 'Edit Uploaded Notice';
+
+            document.getElementById('itemTitle').value = item.title || '';
+            document.getElementById('publishDate').value = item.publishDate || '';
+            document.getElementById('closingDate').value = item.closingDate || '';
+
+            const filePreview = document.getElementById('editFilePreview');
+            const fileNameSpan = document.getElementById('editFileName');
+            const downloadBtn = document.getElementById('editDownloadBtn');
+
+            if (filePreview && fileNameSpan && downloadBtn) {
+                filePreview.classList.remove('hidden');
+                fileNameSpan.innerText = item.fileName || 'document.pdf';
+
+                downloadBtn.onclick = (e) => {
+                    e.preventDefault();
+                    if (item.fileUrl) {
+                        window.open(item.fileUrl, '_blank', 'noopener,noreferrer');
+                    } else if (item.fileData) {
+                        const a = document.createElement('a');
+                        a.href = item.fileData;
+                        a.download = item.fileName || 'document.pdf';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                    } else {
+                        const blob = new Blob([`Document Content\nTitle: ${item.title}`], { type: 'application/pdf' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = item.fileName || 'document.pdf';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }
+                };
+            }
+
+            const modal = document.getElementById('uploadModal');
+            const container = document.getElementById('uploadModalContainer');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            container.classList.remove('scale-95');
+            container.classList.add('scale-100');
+        };
+
+        window.deleteItem = async function(id) {
+            try {
+                if (useLocalStorageFallback) {
+                    let localItems = getLocalItems();
+                    localItems = localItems.filter(i => i.id !== id);
+                    saveLocalItems(localItems);
+                    items = localItems;
+                    renderTable();
+                } else {
+                    const docRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'notices', id);
+                    await deleteDoc(docRef);
+                }
+            } catch (err) {
+                console.warn("Firestore delete restricted, falling back to local storage:", err);
+                useLocalStorageFallback = true;
+                let localItems = getLocalItems().filter(i => i.id !== id);
+                saveLocalItems(localItems);
+                items = localItems;
+                renderTable();
+            }
+        };
+
         window.viewItem = function(id) {
             const item = items.find(i => i.id === id);
             if (!item) return;
 
             document.getElementById('viewBadge').innerText = "NOTICE";
             document.getElementById('viewTitle').innerText = item.title || '';
-            document.getElementById('viewMemo').innerText = item.memoNo || '';
             document.getElementById('viewPublish').innerText = formatDate(item.publishDate);
             document.getElementById('viewClosing').innerText = formatDate(item.closingDate);
             document.getElementById('viewFileName').innerText = item.fileName || 'document.pdf';
@@ -476,7 +737,7 @@
                         a.click();
                         document.body.removeChild(a);
                     } else {
-                        const blob = new Blob([`Document Content for Memo: ${item.memoNo}\nTitle: ${item.title}`], { type: 'application/pdf' });
+                        const blob = new Blob([`Document Content\nTitle: ${item.title}`], { type: 'application/pdf' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
@@ -502,6 +763,27 @@
             container.classList.remove('scale-100');
             container.classList.add('scale-95');
             modal.classList.add('opacity-0', 'pointer-events-none');
+        };
+
+        window.handleLogout = async function() {
+            // Clear login session flags
+            localStorage.removeItem('isLoggedIn');
+            sessionStorage.removeItem('isLoggedIn');
+            try {
+                await signOut(auth);
+            } catch (err) {
+                console.warn("Sign out warning:", err.message);
+            }
+            // Redirect to Login.html and replace history so Back button won't reopen this page
+            try {
+                if (window.location.protocol === 'blob:') {
+                    alert('Logged out successfully! On your live server, this will redirect to Login.html.');
+                } else {
+                    window.location.replace('Login.html');
+                }
+            } catch (err) {
+                console.warn("Redirect to Login.html failed:", err.message);
+            }
         };
 
         function formatDate(dateStr) {
