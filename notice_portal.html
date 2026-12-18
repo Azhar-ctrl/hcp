@@ -84,16 +84,6 @@
                         Total Notices: <span id="count-notice">0</span>
                     </span>
                 </div>
-
-                <!-- Search Control -->
-                <div class="flex items-center gap-3">
-                    <div class="relative flex-1 sm:w-64">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
-                        <input type="text" id="searchInput" oninput="renderTable()" 
-                               placeholder="Search memo, title..." 
-                               class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors">
-                    </div>
-                </div>
             </div>
 
             <!-- Table Container -->
@@ -103,7 +93,6 @@
                         <thead>
                             <tr class="bg-themeOrange text-white font-bold text-xs uppercase tracking-wider">
                                 <th class="py-3 px-3 w-12 text-center">Type</th>
-                                <th class="py-3 px-3">Memo No.</th>
                                 <th class="py-3 px-3 w-1/3">Title & Subject</th>
                                 <th class="py-3 px-3">Publish Date</th>
                                 <th class="py-3 px-3">Closing Date</th>
@@ -120,6 +109,21 @@
                 <div id="emptyState" class="hidden p-8 text-center bg-gray-50/50">
                     <i class="fa-solid fa-circle-info text-2xl text-themeOrange mb-2"></i>
                     <p class="text-xs font-semibold text-gray-600">No notices found matching your criteria.</p>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div id="paginationControls" class="hidden flex items-center justify-between px-4 py-3 bg-gray-50/80 border-t border-gray-100 text-xs">
+                    <span id="pageInfo" class="font-semibold text-gray-600">Page 1 of 1</span>
+                    <div class="flex items-center gap-2">
+                        <button id="prevPageBtn" onclick="changePage(-1)" 
+                                class="px-3 py-1.5 font-bold text-themeOrange bg-white border border-orange-200 rounded-lg hover:bg-themeOrange hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                            Previous
+                        </button>
+                        <button id="nextPageBtn" onclick="changePage(1)" 
+                                class="px-3 py-1.5 font-bold text-themeOrange bg-white border border-orange-200 rounded-lg hover:bg-themeOrange hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                            Next Page
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -219,6 +223,8 @@
 
         let items = [];
         let useLocalStorageFallback = false;
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 10;
 
         // Local Storage Helpers for Permission Fallback
         const LOCAL_STORAGE_KEY = 'harishchandrapur1_notices';
@@ -315,57 +321,67 @@
                     try {
                         items = await fetchNoticesFromStorage();
                     } catch (storageErr) {
-                        console.warn("Firebase Storage list failed:", storageErr.message);
-                        items = [];
+                        console.warn("Firebase Storage load failed, checking local storage:", storageErr.message);
+                        items = getLocalItems();
                     }
                     renderTable();
                 }
             }, async (error) => {
-                console.warn("Firestore sync warning/permission restriction, fetching from Firebase Storage:", error.message);
+                console.warn("Firestore sync warning/permission restriction, attempting Firebase Storage & local storage fallback:", error.message);
                 try {
                     items = await fetchNoticesFromStorage();
-                    if (items.length > 0) {
-                        renderTable();
-                        return;
-                    }
                 } catch (storageErr) {
-                    console.warn("Firebase Storage fallback failed:", storageErr.message);
+                    console.warn("Firebase Storage fallback failed, using local storage:", storageErr.message);
+                    useLocalStorageFallback = true;
+                    let localData = getLocalItems();
+                    if (!localData || localData.length === 0) {
+                        localData = getInitialDemoItems();
+                        saveLocalItems(localData);
+                    }
+                    items = localData;
                 }
-
-                useLocalStorageFallback = true;
-                let localData = getLocalItems();
-                if (!localData || localData.length === 0) {
-                    localData = getInitialDemoItems();
-                    saveLocalItems(localData);
-                }
-                items = localData;
                 renderTable();
             });
         }
 
+        window.changePage = function(delta) {
+            const totalPages = Math.ceil(items.length / ITEMS_PER_PAGE) || 1;
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderTable();
+            }
+        };
+
         window.renderTable = function() {
-            const searchInput = document.getElementById('searchInput');
-            const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
             const tbody = document.getElementById('documentTableBody');
             const emptyState = document.getElementById('emptyState');
+            const paginationControls = document.getElementById('paginationControls');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
 
             const noticeCount = document.getElementById('count-notice');
             if (noticeCount) noticeCount.innerText = items.length;
 
-            let filtered = items.filter(item => {
-                return (item.memoNo || '').toLowerCase().includes(searchVal) ||
-                       (item.title || '').toLowerCase().includes(searchVal);
-            });
+            let filtered = items;
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
 
             if (!tbody) return;
             tbody.innerHTML = '';
 
             if (filtered.length === 0) {
                 if (emptyState) emptyState.classList.remove('hidden');
+                if (paginationControls) paginationControls.classList.add('hidden');
             } else {
                 if (emptyState) emptyState.classList.add('hidden');
 
-                filtered.forEach(item => {
+                const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+                const paginatedItems = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+                paginatedItems.forEach(item => {
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-orange-50/40 transition-colors border-b border-gray-100 text-xs";
 
@@ -374,9 +390,6 @@
                             <span class="inline-block px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide rounded border bg-amber-100 text-amber-800 border-amber-200">
                                 Notice
                             </span>
-                        </td>
-                        <td class="py-2.5 px-3 font-semibold text-gray-800 text-xs">
-                            ${escapeHtml(item.memoNo || '')}
                         </td>
                         <td class="py-2.5 px-3">
                             <p class="font-normal text-gray-800 text-xs line-clamp-2">${escapeHtml(item.title || '')}</p>
@@ -399,6 +412,17 @@
                     `;
                     tbody.appendChild(tr);
                 });
+
+                if (paginationControls) {
+                    if (filtered.length > ITEMS_PER_PAGE) {
+                        paginationControls.classList.remove('hidden');
+                        if (pageInfo) pageInfo.innerText = `Page ${currentPage} of ${totalPages}`;
+                        if (prevPageBtn) prevPageBtn.disabled = currentPage === 1;
+                        if (nextPageBtn) nextPageBtn.disabled = currentPage === totalPages;
+                    } else {
+                        paginationControls.classList.add('hidden');
+                    }
+                }
             }
         };
 
