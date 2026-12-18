@@ -106,7 +106,7 @@
                     <div class="relative flex-1 sm:w-64">
                         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
                         <input type="text" id="searchInput" oninput="renderTable()" 
-                               placeholder="Search memo, title..." 
+                               placeholder="Search title..." 
                                class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors">
                     </div>
                 </div>
@@ -119,8 +119,7 @@
                         <thead>
                             <tr class="bg-themeOrange text-white font-bold text-xs uppercase tracking-wider">
                                 <th class="py-3 px-3 w-12 text-center">Type</th>
-                                <th class="py-3 px-3">Memo No.</th>
-                                <th class="py-3 px-3 w-1/3">Title & Subject</th>
+                                <th class="py-3 px-3 w-1/2">Title & Subject</th>
                                 <th class="py-3 px-3">Publish Date</th>
                                 <th class="py-3 px-3">Closing Date</th>
                                 <th class="py-3 px-3 text-center">Actions</th>
@@ -139,78 +138,21 @@
                 </div>
             </div>
 
-        </div>
-    </div>
-
-    <!-- Upload/Edit Modal -->
-    <div id="uploadModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
-        <div class="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 shadow-2xl transform scale-95 transition-all duration-200 max-h-[90vh] overflow-y-auto" id="uploadModalContainer">
-            <div class="flex justify-between items-center border-b border-gray-100 pb-4">
-                <h3 id="modalHeaderTitle" class="text-lg font-bold text-themeOrange font-heading">
-                    Upload New Notice
-                </h3>
-                <button onclick="closeUploadModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+            <!-- Pagination Controls (bottom right corner, shown when > 10 notices) -->
+            <div id="paginationControls" class="hidden mt-4 flex justify-end items-center gap-2">
+                <button id="prevPageBtn" onclick="changePage(-1)" 
+                        class="px-3 py-1.5 text-xs font-semibold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                    Prev
+                </button>
+                <span id="pageInfo" class="text-xs font-bold text-gray-600 px-2">
+                    Page 1 of 1
+                </span>
+                <button id="nextPageBtn" onclick="changePage(1)" 
+                        class="px-3 py-1.5 text-xs font-semibold text-themeOrange bg-orange-50 hover:bg-themeOrange hover:text-white border border-orange-200 rounded-lg transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                    Next
                 </button>
             </div>
 
-            <form id="itemForm" onsubmit="handleFormSubmit(event)" class="mt-4 space-y-4">
-                <input type="hidden" id="editId" value="">
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Memo Number *</label>
-                    <input type="text" id="memoNo" required placeholder="e.g. 102/HCP-I/DEV/2026" 
-                           class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Title & Short Description *</label>
-                    <textarea id="itemTitle" required rows="2" placeholder="Enter brief subject details..." 
-                              class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange"></textarea>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Publish Date *</label>
-                        <input type="date" id="publishDate" required 
-                               class="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Closing Date *</label>
-                        <input type="date" id="closingDate" required 
-                               class="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Upload Document (PDF) *</label>
-                    <input type="file" id="fileInput" accept=".pdf" 
-                           class="w-full text-xs sm:text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-themeOrange hover:file:bg-orange-100">
-                    
-                    <!-- Attached File Container in Edit Modal -->
-                    <div id="editFilePreview" class="hidden mt-2.5 p-2.5 bg-orange-50/70 border border-orange-200 rounded-lg flex items-center justify-between">
-                        <div class="flex items-center gap-2 overflow-hidden mr-2">
-                            <i class="fa-solid fa-file-pdf text-red-500 text-sm shrink-0"></i>
-                            <span id="editFileName" class="font-medium text-xs text-gray-700 truncate">document.pdf</span>
-                        </div>
-                        <button type="button" id="editDownloadBtn" 
-                                class="shrink-0 inline-flex items-center gap-1.5 text-xs font-bold text-themeOrange bg-white px-2.5 py-1 rounded border border-orange-200 hover:bg-themeOrange hover:text-white transition-all shadow-2xs">
-                            <i class="fa-solid fa-download text-[10px]"></i>
-                            <span>Download</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Modal Actions -->
-                <div class="flex justify-end gap-3 pt-4 border-t border-gray-100 mt-6">
-                    <button type="button" onclick="closeUploadModal()" class="px-5 py-2 text-sm font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                        Cancel
-                    </button>
-                    <button type="submit" id="saveBtn" class="px-6 py-2 bg-themeOrange hover:bg-themeOrangeHover text-white text-sm font-bold rounded-lg transition-all shadow-sm flex items-center gap-2">
-                        <span id="saveBtnText">Save Notice</span>
-                    </button>
-                </div>
-            </form>
         </div>
     </div>
 
@@ -234,14 +176,10 @@
             <div class="mt-4 space-y-3 text-xs sm:text-sm text-gray-600">
                 <div class="grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-lg border border-gray-100">
                     <div>
-                        <span class="block text-[11px] font-bold text-gray-400 uppercase">Memo No.</span>
-                        <span id="viewMemo" class="font-semibold text-gray-800"></span>
-                    </div>
-                    <div>
                         <span class="block text-[11px] font-bold text-gray-400 uppercase">Publish Date</span>
                         <span id="viewPublish" class="font-semibold text-gray-800"></span>
                     </div>
-                    <div class="col-span-2">
+                    <div>
                         <span class="block text-[11px] font-bold text-gray-400 uppercase">Closing Date</span>
                         <span id="viewClosing" class="font-semibold text-gray-800"></span>
                     </div>
@@ -307,6 +245,8 @@
 
         let items = [];
         let useLocalStorageFallback = false;
+        let currentPage = 1;
+        const itemsPerPage = 10;
 
         // Local Storage Helpers for Permission Fallback
         const LOCAL_STORAGE_KEY = 'harishchandrapur1_notices';
@@ -401,19 +341,47 @@
             });
         }
 
-        window.renderTable = function() {
+        window.changePage = function(delta) {
+            currentPage += delta;
+            renderTable(false);
+        };
+
+        window.renderTable = function(resetPage = true) {
             const searchInput = document.getElementById('searchInput');
             const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : '';
             const tbody = document.getElementById('documentTableBody');
             const emptyState = document.getElementById('emptyState');
+            const paginationControls = document.getElementById('paginationControls');
+            const pageInfo = document.getElementById('pageInfo');
+            const prevPageBtn = document.getElementById('prevPageBtn');
+            const nextPageBtn = document.getElementById('nextPageBtn');
+
+            if (resetPage) currentPage = 1;
 
             const noticeCount = document.getElementById('count-notice');
             if (noticeCount) noticeCount.innerText = items.length;
 
             let filtered = items.filter(item => {
-                return (item.memoNo || '').toLowerCase().includes(searchVal) ||
-                       (item.title || '').toLowerCase().includes(searchVal);
+                return (item.title || '').toLowerCase().includes(searchVal);
             });
+
+            const totalPages = Math.ceil(filtered.length / itemsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = filtered.slice(startIndex, startIndex + itemsPerPage);
+
+            if (paginationControls) {
+                if (filtered.length > itemsPerPage) {
+                    paginationControls.classList.remove('hidden');
+                    if (pageInfo) pageInfo.innerText = `Page ${currentPage} of ${totalPages}`;
+                    if (prevPageBtn) prevPageBtn.disabled = currentPage === 1;
+                    if (nextPageBtn) nextPageBtn.disabled = currentPage === totalPages;
+                } else {
+                    paginationControls.classList.add('hidden');
+                }
+            }
 
             if (!tbody) return;
             tbody.innerHTML = '';
@@ -423,7 +391,7 @@
             } else {
                 if (emptyState) emptyState.classList.add('hidden');
 
-                filtered.forEach(item => {
+                paginatedItems.forEach(item => {
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-orange-50/40 transition-colors border-b border-gray-100 text-xs";
 
@@ -432,9 +400,6 @@
                             <span class="inline-block px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide rounded border bg-amber-100 text-amber-800 border-amber-200">
                                 Notice
                             </span>
-                        </td>
-                        <td class="py-2.5 px-3 font-semibold text-gray-800 text-xs">
-                            ${escapeHtml(item.memoNo || '')}
                         </td>
                         <td class="py-2.5 px-3">
                             <p class="font-normal text-gray-800 text-xs line-clamp-2">${escapeHtml(item.title || '')}</p>
@@ -506,7 +471,6 @@
             }
 
             const editId = document.getElementById('editId').value;
-            const memoNo = document.getElementById('memoNo').value;
             const title = document.getElementById('itemTitle').value;
             const publishDate = document.getElementById('publishDate').value;
             const closingDate = document.getElementById('closingDate').value;
@@ -547,7 +511,6 @@
                                 return {
                                     ...item,
                                     type: 'notice',
-                                    memoNo,
                                     title,
                                     publishDate,
                                     closingDate,
@@ -563,7 +526,6 @@
                         const newItem = {
                             id: 'local-' + Date.now(),
                             type: 'notice',
-                            memoNo,
                             title,
                             publishDate,
                             closingDate,
@@ -584,7 +546,6 @@
                         
                         const updatePayload = {
                             type: 'notice',
-                            memoNo,
                             title,
                             publishDate,
                             closingDate,
@@ -599,7 +560,6 @@
                     } else {
                         const newPayload = {
                             type: 'notice',
-                            memoNo,
                             title,
                             publishDate,
                             closingDate,
@@ -619,7 +579,7 @@
                 let localItems = getLocalItems();
                 const newItem = {
                     id: 'local-' + Date.now(),
-                    type: 'notice', memoNo, title, publishDate, closingDate, fileName, fileUrl, fileData,
+                    type: 'notice', title, publishDate, closingDate, fileName, fileUrl, fileData,
                     createdAt: new Date().toISOString()
                 };
                 localItems.unshift(newItem);
@@ -642,7 +602,6 @@
             document.getElementById('editId').value = item.id;
             document.getElementById('modalHeaderTitle').innerText = 'Edit Uploaded Notice';
 
-            document.getElementById('memoNo').value = item.memoNo || '';
             document.getElementById('itemTitle').value = item.title || '';
             document.getElementById('publishDate').value = item.publishDate || '';
             document.getElementById('closingDate').value = item.closingDate || '';
@@ -667,7 +626,7 @@
                         a.click();
                         document.body.removeChild(a);
                     } else {
-                        const blob = new Blob([`Document Content for Memo: ${item.memoNo}\nTitle: ${item.title}`], { type: 'application/pdf' });
+                        const blob = new Blob([`Document Content\nTitle: ${item.title}`], { type: 'application/pdf' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
@@ -715,7 +674,6 @@
 
             document.getElementById('viewBadge').innerText = "NOTICE";
             document.getElementById('viewTitle').innerText = item.title || '';
-            document.getElementById('viewMemo').innerText = item.memoNo || '';
             document.getElementById('viewPublish').innerText = formatDate(item.publishDate);
             document.getElementById('viewClosing').innerText = formatDate(item.closingDate);
             document.getElementById('viewFileName').innerText = item.fileName || 'document.pdf';
@@ -733,7 +691,7 @@
                         a.click();
                         document.body.removeChild(a);
                     } else {
-                        const blob = new Blob([`Document Content for Memo: ${item.memoNo}\nTitle: ${item.title}`], { type: 'application/pdf' });
+                        const blob = new Blob([`Document Content\nTitle: ${item.title}`], { type: 'application/pdf' });
                         const url = URL.createObjectURL(blob);
                         const a = document.createElement('a');
                         a.href = url;
