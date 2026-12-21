@@ -67,14 +67,50 @@
             font-weight: 500;
             padding: 8px 16px !important;
             border-radius: 25px; /* Creates the rounded corners for the button */
-            transition: all 0.3s ease; /* Smooth animation for hover */
         }
         
         /* Button-type Hover Style */
         .navbar-custom .nav-link:hover, .navbar-custom .nav-link.active {
             background-color: #d35400; /* Dark orange background */
             box-shadow: 0 4px 8px rgba(0,0,0,0.15); /* Adds button depth */
-            transform: translateY(-2px); /* Slight lift effect */
+        }
+
+        /* Water Drop Style for Logout Button */
+        .navbar-custom .logout-btn {
+            position: relative;
+            overflow: hidden;
+            font-weight: 700 !important;
+            letter-spacing: 0.3px;
+            color: #ffffff !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .navbar-custom .logout-btn i,
+        .navbar-custom .logout-btn > span:not(.water-drop-ring) {
+            position: relative;
+            z-index: 2;
+            color: #ffffff !important;
+            opacity: 1 !important;
+        }
+        .logout-btn .water-drop-ring {
+            position: absolute;
+            z-index: 1;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(0);
+            animation: waterDropEffect 0.65s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes waterDropEffect {
+            0% {
+                transform: scale(0);
+                opacity: 0.9;
+            }
+            100% {
+                transform: scale(3.5);
+                opacity: 0;
+            }
         }
 
         /* Dropdown specific hover styling */
@@ -275,7 +311,7 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item"><a class="nav-link active" href="index.html"><i class="fa fa-home"></i>Home</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="index.html"><i class="fa fa-home"></i> Home</a></li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Our Block</a>
                         <ul class="dropdown-menu">
@@ -308,6 +344,13 @@
                     <li class="nav-item"><a class="nav-link" href="#">Gallery</a></li>
                     <li class="nav-item"><a class="nav-link" href="#">About Us</a></li>
                 </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link logout-btn" href="index.html">
+                            <i class="fa fa-sign-out-alt me-1"></i><span>Logout</span>
+                        </a>
+                    </li>
+                </ul>
             </div>
         </div>
     </nav>
@@ -317,8 +360,8 @@
         <div class="container d-flex align-items-center">
             <span class="ticker-title me-3">Notices</span>
             <marquee behavior="scroll" direction="left" onmouseover="this.stop();" onmouseout="this.start();">
-                <a href="notice_portal.html" class="text-dark text-decoration-none me-5">Notice Inviting e-Tender No. 04/HCP-I/2026-27 for A.B.C Road construction under Harishchandrapur-I Panchayat Samiti. <strong>[Last Date: 20/08/2026]</strong></a>
-                <a href="notice_portal.html" class="text-dark text-decoration-none me-5">Special Camp schedule for Jan Kalyan Shivir / Ayushman Bharat registration updates across all 7 Gram Panchayats.</a>
+                <a href="#" class="text-dark text-decoration-none me-5">Notice Inviting e-Tender No. 04/HCP-I/2026-27 for A.B.C Road construction under Harishchandrapur-I Panchayat Samiti. <strong>[Last Date: 20/08/2026]</strong></a>
+                <a href="#" class="text-dark text-decoration-none me-5">Special Camp schedule for Jan Kalyan Shivir / Ayushman Bharat registration updates across all 7 Gram Panchayats.</a>
             </marquee>
         </div>
     </div>
@@ -503,6 +546,58 @@
             refresh();
             setInterval(refresh, 1000);
         }
+
+        // Water drop effect for Logout button
+        document.addEventListener('DOMContentLoaded', function () {
+            const logoutBtn = document.querySelector('.logout-btn');
+            if (!logoutBtn) return;
+
+            function triggerWaterDrop(e) {
+                const rect = logoutBtn.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height) * 0.5;
+                const x = (e.clientX ? e.clientX - rect.left : rect.width / 2) - size / 2;
+                const y = (e.clientY ? e.clientY - rect.top : rect.height / 2) - size / 2;
+
+                const ring = document.createElement('span');
+                ring.className = 'water-drop-ring';
+                ring.style.width = `${size}px`;
+                ring.style.height = `${size}px`;
+                ring.style.left = `${x}px`;
+                ring.style.top = `${y}px`;
+
+                logoutBtn.appendChild(ring);
+                ring.addEventListener('animationend', () => ring.remove());
+            }
+
+            logoutBtn.addEventListener('mouseenter', triggerWaterDrop);
+            logoutBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                triggerWaterDrop(e);
+
+                // Clear any stored session/login state
+                sessionStorage.clear();
+
+                // Replace current history entry so the user cannot navigate back to this page
+                setTimeout(() => {
+                    try {
+                        // Resolve against current origin/path when not in a blob preview
+                        if (window.location.protocol !== 'blob:') {
+                            window.location.replace('index.html');
+                        } else {
+                            // Preview sandbox fallback (relative URLs cannot be resolved from blob:)
+                            const msg = document.createElement('div');
+                            msg.className = 'position-fixed top-0 start-50 translate-middle-x mt-3 alert alert-success shadow-sm';
+                            msg.style.zIndex = '9999';
+                            msg.textContent = 'Logged out! (Redirect to index.html works when hosted on your server.)';
+                            document.body.appendChild(msg);
+                            setTimeout(() => msg.remove(), 3000);
+                        }
+                    } catch (err) {
+                        console.warn('Redirect skipped in preview environment:', err);
+                    }
+                }, 150);
+            });
+        });
     </script>
 </body>
 </html>
