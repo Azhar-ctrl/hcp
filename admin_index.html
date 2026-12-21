@@ -331,7 +331,7 @@
                     </li>
                     
                     <li class="nav-item"><a class="nav-link" href="#">Tenders / NIT</a></li>
-                    <li class="nav-item"><a class="nav-link" href="notice_portal.html">Notice Board</a></li>
+                    <li class="nav-item"><a class="nav-link" href="notice_portal.html" onclick="return openPage(event, 'notice_portal.html')">Notice Board</a></li>
                     
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Citizen Services</a>
@@ -412,7 +412,7 @@
 
                     <div class="d-flex justify-content-between mb-3">
                         <button class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-regular fa-file-lines me-1"></i> View All NITs</button>
-                        <a href="notice_portal.html" class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-solid fa-bullhorn me-1"></i> View All Notices</a>
+                        <a href="notice_portal.html" onclick="return openPage(event, 'notice_portal.html')" class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-solid fa-bullhorn me-1"></i> View All Notices</a>
                     </div>
 
                     <div class="row g-4">
@@ -545,6 +545,22 @@
             }
             refresh();
             setInterval(refresh, 1000);
+        }
+
+        // Helper to navigate to local pages (with preview sandbox fallback)
+        function openPage(e, pageUrl) {
+            if (window.location.protocol !== 'blob:') {
+                window.location.href = pageUrl;
+                return false;
+            }
+            if (e) e.preventDefault();
+            const msg = document.createElement('div');
+            msg.className = 'position-fixed top-0 start-50 translate-middle-x mt-3 alert alert-info shadow-sm';
+            msg.style.zIndex = '9999';
+            msg.textContent = `Opening ${pageUrl} (works when hosted on your server).`;
+            document.body.appendChild(msg);
+            setTimeout(() => msg.remove(), 3000);
+            return false;
         }
 
         // Water drop effect for Logout button
