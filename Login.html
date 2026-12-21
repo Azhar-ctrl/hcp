@@ -272,16 +272,20 @@
                 }
 
                 // Save login details & activity to Firestore
-                if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
-                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
-                    const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
-                    await window.firestoreAddDoc(logsCol, {
-                        identifier: identifier,
-                        resolvedEmail: resolvedEmail,
-                        uid: userUid,
-                        status: "success",
-                        timestamp: new Date().toISOString()
-                    });
+                try {
+                    if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
+                        const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
+                        await window.firestoreAddDoc(logsCol, {
+                            identifier: identifier,
+                            resolvedEmail: resolvedEmail,
+                            uid: userUid,
+                            status: "success",
+                            timestamp: new Date().toISOString()
+                        });
+                    }
+                } catch (logErr) {
+                    console.warn("Could not save login log (check Firestore rules):", logErr);
                 }
 
                 showModal("Success", "You have successfully signed in.", true);
@@ -301,7 +305,7 @@
                         });
                     }
                 } catch (logErr) {
-                    console.error("Error saving failure log:", logErr);
+                    console.warn("Could not save failure log (check Firestore rules):", logErr);
                 }
 
                 showModal("Sign In Failed", "The login information you entered is incorrect.", false);
@@ -351,14 +355,18 @@
                 }
 
                 // Save password reset request record to Firestore
-                if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
-                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
-                    const resetCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'password_resets');
-                    await window.firestoreAddDoc(resetCol, {
-                        email: resetEmail,
-                        status: "sent",
-                        timestamp: new Date().toISOString()
-                    });
+                try {
+                    if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
+                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
+                        const resetCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'password_resets');
+                        await window.firestoreAddDoc(resetCol, {
+                            email: resetEmail,
+                            status: "sent",
+                            timestamp: new Date().toISOString()
+                        });
+                    }
+                } catch (logErr) {
+                    console.warn("Could not save password reset log (check Firestore rules):", logErr);
                 }
 
                 closeResetModal();
