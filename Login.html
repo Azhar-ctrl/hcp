@@ -148,15 +148,15 @@
         import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Updated Firebase Configuration for HCP1-B92CF
+        // Updated Firebase Configuration for harishchandrapur1
         const firebaseConfig = {
-            apiKey: "AIzaSyBsv8pXm3nuLDwTWo6R_Yu0AquHGaZ2vqw",
-            authDomain: "hcp1-b92cf.firebaseapp.com",
-            databaseURL: "https://hcp1-b92cf-default-rtdb.firebaseio.com",
-            projectId: "hcp1-b92cf",
-            storageBucket: "hcp1-b92cf.firebasestorage.app",
-            messagingSenderId: "734442156416",
-            appId: "1:734442156416:web:ecb056f3bd1b52039a5165",
-            measurementId: "G-PKYD293JCJ"
+            apiKey: "AIzaSyB8AaQk4sJ4WzluvyBceZOCBrZrFCsugU0",
+            authDomain: "harishchandrapur1.firebaseapp.com",
+            databaseURL: "https://harishchandrapur1-default-rtdb.firebaseio.com",
+            projectId: "harishchandrapur1",
+            storageBucket: "harishchandrapur1.firebasestorage.app",
+            messagingSenderId: "590408348445",
+            appId: "1:590408348445:web:3b041e230817ddfb4f67f4"
         };
 
         const app = initializeApp(firebaseConfig);
@@ -304,7 +304,7 @@
                     console.error("Error saving failure log:", logErr);
                 }
 
-                showModal("Sign In Failed", error.message || "Invalid credentials or mobile number not registered.", false);
+                showModal("Sign In Failed", "The login information you entered is incorrect.", false);
             } finally {
                 signInBtn.disabled = false;
                 signInBtn.textContent = "Sign In";
