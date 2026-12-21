@@ -145,7 +145,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, signInAnonymously, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, addDoc, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Updated Firebase Configuration for HCP1-B92CF
         // Updated Firebase Configuration for harishchandrapur1
@@ -172,6 +172,8 @@
         window.firestoreCollection = collection;
         window.firestoreGetDocs = getDocs;
         window.firestoreQuery = query;
+        window.firestoreWhere = where;
+        window.firestoreLimit = limit;
     </script>
 
     <script>
@@ -238,12 +240,18 @@
             try {
                 let resolvedEmail = identifier;
 
-                // If user entered a mobile number, lookup corresponding email in Firestore database
+                // Fast mobile lookup: check localStorage cache first, then use indexed Firestore query
                 if (isMobile) {
-                    if (window.firebaseDb && window.firestoreCollection && window.firestoreGetDocs) {
+                    const cachedEmail = localStorage.getItem(`hcp1_mobile_${identifier}`);
+                    if (cachedEmail) {
+                        resolvedEmail = cachedEmail;
+                    } else if (window.firebaseDb && window.firestoreCollection && window.firestoreGetDocs) {
                         const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
                         const usersCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'user_profiles');
-                        const querySnapshot = await window.firestoreGetDocs(usersCol);
+                        const q = (window.firestoreQuery && window.firestoreWhere && window.firestoreLimit)
+                            ? window.firestoreQuery(usersCol, window.firestoreWhere('mobile', '==', identifier), window.firestoreLimit(1))
+                            : usersCol;
+                        const querySnapshot = await window.firestoreGetDocs(q);
                         
                         let foundEmail = null;
                         querySnapshot.forEach((docSnap) => {
@@ -254,7 +262,10 @@
                         });
 
                         if (foundEmail) {
-                            resolvedEmail = foundEmail;
+                            resolvedEmail = foundEmail.trim();
+                            if (emailRegex.test(resolvedEmail)) {
+                                localStorage.setItem(`hcp1_mobile_${identifier}`, resolvedEmail);
+                            }
                         } else {
                             throw new Error("No account registered with this mobile number in database.");
                         }
@@ -263,52 +274,69 @@
                     }
                 }
 
+                // Ensure resolvedEmail is trimmed and valid before passing to Firebase Auth
+                resolvedEmail = (resolvedEmail || "").trim();
+                if (!emailRegex.test(resolvedEmail)) {
+                    if (isMobile) {
+                        localStorage.removeItem(`hcp1_mobile_${identifier}`);
+                    }
+                    throw new Error("The email address associated with this account is invalid.");
+                }
+
                 let userUid = "anonymous";
                 if (window.firebaseAuth && window.signInWithEmailAndPassword) {
                     const userCredential = await window.signInWithEmailAndPassword(window.firebaseAuth, resolvedEmail, password);
                     userUid = userCredential.user ? userCredential.user.uid : "unknown";
                 } else {
-                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    await new Promise(resolve => setTimeout(resolve, 200));
                 }
 
-                // Save login details & activity to Firestore
+                // Fire-and-forget login activity log so redirect happens immediately without waiting
+                if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
+                    const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
+                    window.firestoreAddDoc(logsCol, {
+                        identifier: identifier,
+                        resolvedEmail: resolvedEmail,
+                        uid: userUid,
+                        status: "success",
+                        timestamp: new Date().toISOString()
+                    }).catch((logErr) => {
+                        console.warn("Could not save login log (check Firestore rules):", logErr);
+                    });
+                }
+
                 try {
-                    if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
-                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
-                        const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
-                        await window.firestoreAddDoc(logsCol, {
-                            identifier: identifier,
-                            resolvedEmail: resolvedEmail,
-                            uid: userUid,
-                            status: "success",
-                            timestamp: new Date().toISOString()
-                        });
+                    // In a sandboxed preview (srcdoc/blob), relative redirects throw a SyntaxError
+                    if (window.location.href && !window.location.href.startsWith('about:') && !window.location.href.startsWith('blob:')) {
+                        window.location.replace("admin_index.html");
+                    } else {
+                        console.warn("Redirect to admin_index.html skipped inside preview environment.");
                     }
-                } catch (logErr) {
-                    console.warn("Could not save login log (check Firestore rules):", logErr);
+                } catch (navErr) {
+                    console.warn("Redirect to admin_index.html could not be executed in this environment:", navErr);
                 }
-
-                showModal("Success", "You have successfully signed in.", true);
             } catch (error) {
                 console.error("Firebase Auth Error:", error);
 
-                // Log failed login attempt to Firestore as well
-                try {
-                    if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
-                        const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
-                        const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
-                        await window.firestoreAddDoc(logsCol, {
-                            identifier: identifier,
-                            status: "failed",
-                            error: error.message || "Invalid credentials",
-                            timestamp: new Date().toISOString()
-                        });
-                    }
-                } catch (logErr) {
-                    console.warn("Could not save failure log (check Firestore rules):", logErr);
+                // Fire-and-forget failed login log so the error modal appears immediately
+                if (window.firebaseDb && window.firestoreAddDoc && window.firestoreCollection) {
+                    const appId = typeof __app_id !== 'undefined' ? __app_id : 'harishchandrapur-block';
+                    const logsCol = window.firestoreCollection(window.firebaseDb, 'artifacts', appId, 'public', 'data', 'login_attempts');
+                    window.firestoreAddDoc(logsCol, {
+                        identifier: identifier,
+                        status: "failed",
+                        error: error.message || "Invalid credentials",
+                        timestamp: new Date().toISOString()
+                    }).catch((logErr) => {
+                        console.warn("Could not save failure log (check Firestore rules):", logErr);
+                    });
                 }
 
-                showModal("Sign In Failed", "The login information you entered is incorrect.", false);
+                const errorMessage = error.code === "auth/invalid-email"
+                    ? "Please enter a valid email address."
+                    : "The login information you entered is incorrect.";
+                showModal("Sign In Failed", errorMessage, false);
             } finally {
                 signInBtn.disabled = false;
                 signInBtn.textContent = "Sign In";
