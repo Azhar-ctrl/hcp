@@ -295,7 +295,7 @@
                     </li>
                     
                     <li class="nav-item"><a class="nav-link" href="#">Tenders / NIT</a></li>
-                    <li class="nav-item"><a class="nav-link" href="notice_portal.html">Notice Board</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Notice Board</a></li>
                     
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Citizen Services</a>
@@ -379,7 +379,7 @@
 
                     <div class="d-flex justify-content-between mb-3">
                         <button class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-regular fa-file-lines me-1"></i> View All NITs</button>
-                        <button class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-solid fa-bullhorn me-1"></i> <a href="notice_portal.html" class="text-white text-decoration-none">View All Notices</a></button>
+                        <button class="btn btn-notice-orange btn-sm px-3 fw-semibold"><i class="fa-solid fa-bullhorn me-1"></i> <a href="#" class="text-white text-decoration-none">View All Notices</a></button>
                     </div>
 
                     <div class="row g-4">
@@ -520,14 +520,13 @@
         import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyDmAtlwwM0edu0ffnVJBYqhE9II9buG-Fg",
-            authDomain: "skytech-f813b.firebaseapp.com",
-            databaseURL: "https://skytech-f813b-default-rtdb.firebaseio.com",
-            projectId: "skytech-f813b",
-            storageBucket: "skytech-f813b.firebasestorage.app",
-            messagingSenderId: "300030506328",
-            appId: "1:300030506328:web:d3494afa60759d4dc7612d",
-            measurementId: "G-K3DVHBBDMM"
+            apiKey: "AIzaSyB8AaQk4sJ4WzluvyBceZOCBrZrFCsugU0",
+            authDomain: "harishchandrapur1.firebaseapp.com",
+            databaseURL: "https://harishchandrapur1-default-rtdb.firebaseio.com",
+            projectId: "harishchandrapur1",
+            storageBucket: "harishchandrapur1.firebasestorage.app",
+            messagingSenderId: "590408348445",
+            appId: "1:590408348445:web:3b041e230817ddfb4f67f4"
         };
 
         const app = initializeApp(firebaseConfig);
@@ -536,66 +535,97 @@
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
 
+        function renderNotices(snapshot) {
+            const nitContainer = document.getElementById('nit-container');
+            const noticesContainer = document.getElementById('notices-container');
+
+            let nitHTML = '';
+            let noticeHTML = '';
+
+            let nitCount = 0;
+            let noticeCount = 0;
+
+            snapshot.forEach(doc => {
+                const data = doc.data();
+                const itemType = data.type || 'notice';
+                const title = data.title || 'Untitled Notice';
+                const desc = data.desc || '';
+                const link = data.link || '#';
+                const dateStr = data.createdAt ? new Date(data.createdAt).toLocaleDateString('en-IN') : '';
+
+                if (itemType === 'nit') {
+                    nitCount++;
+                    nitHTML += `
+                        <div class="notice-item">
+                            <h6>${title}</h6>
+                            ${desc ? `<p>${desc}</p>` : ''}
+                            ${dateStr ? `<small class="text-muted d-block mb-1">Date: ${dateStr}</small>` : ''}
+                            <a href="${link}" target="_blank"><i class="fa fa-download me-1"></i> Download NIT</a>
+                        </div>
+                    `;
+                }
+
+                // Always add every uploaded notice to the Latest Notices section
+                noticeCount++;
+                noticeHTML += `
+                    <div class="notice-item">
+                        <h6>${title}</h6>
+                        ${desc ? `<p>${desc}</p>` : ''}
+                        ${dateStr ? `<small class="text-muted d-block mb-1">Date: ${dateStr}</small>` : ''}
+                        <a href="${link}" target="_blank"><i class="fa fa-download me-1"></i> Download</a>
+                    </div>
+                `;
+            });
+
+            if (nitCount === 0) {
+                nitHTML = '<div class="text-center text-muted small pt-4">No NIT notices available at the moment.</div>';
+            }
+            if (noticeCount === 0) {
+                noticeHTML = '<div class="text-center text-muted small pt-4">No general notices available at the moment.</div>';
+            }
+
+            nitContainer.innerHTML = nitHTML;
+            noticesContainer.innerHTML = noticeHTML;
+        }
+
+        function showPermissionError() {
+            const errMsg = `
+                <div class="text-center text-danger small pt-3 px-2">
+                    <i class="fa fa-lock me-1"></i> <strong>Permission Denied</strong><br>
+                    Update your Firestore Security Rules in the Firebase Console to allow public <code>read</code> access.
+                </div>`;
+            document.getElementById('nit-container').innerHTML = errMsg;
+            document.getElementById('notices-container').innerHTML = errMsg;
+        }
+
         async function initFirebase() {
             try {
-                // Do not attempt custom token sign-in with mismatched or empty sandbox tokens to prevent auth/custom-token-mismatch.
-                // We will proceed directly with Firestore listeners which rely on public security rules.
+                // Attempt anonymous sign-in in case Firestore security rules require an authenticated user
+                try {
+                    await signInAnonymously(auth);
+                } catch (authError) {
+                    console.warn("Anonymous sign-in skipped or not enabled in Firebase Console:", authError.message);
+                }
                 
-                // Reference to public collection
+                // Primary path
                 const noticesRef = collection(db, 'artifacts', appId, 'public', 'data', 'block_notices');
 
                 onSnapshot(noticesRef, (snapshot) => {
-                    const nitContainer = document.getElementById('nit-container');
-                    const noticesContainer = document.getElementById('notices-container');
-
-                    let nitHTML = '';
-                    let noticeHTML = '';
-
-                    let nitCount = 0;
-                    let noticeCount = 0;
-
-                    snapshot.forEach(doc => {
-                        const data = doc.data();
-                        const itemType = data.type || 'notice';
-                        const title = data.title || 'Untitled Notice';
-                        const desc = data.desc || '';
-                        const link = data.link || '#';
-                        const dateStr = data.createdAt ? new Date(data.createdAt).toLocaleDateString('en-IN') : '';
-
-                        if (itemType === 'nit') {
-                            nitCount++;
-                            nitHTML += `
-                                <div class="notice-item">
-                                    <h6>${title}</h6>
-                                    ${desc ? `<p>${desc}</p>` : ''}
-                                    ${dateStr ? `<small class="text-muted d-block mb-1">Date: ${dateStr}</small>` : ''}
-                                    <a href="${link}" target="_blank"><i class="fa fa-download me-1"></i> Download NIT</a>
-                                </div>
-                            `;
-                        } else {
-                            noticeCount++;
-                            noticeHTML += `
-                                <div class="notice-item">
-                                    <h6>${title}</h6>
-                                    ${desc ? `<p>${desc}</p>` : ''}
-                                    ${dateStr ? `<small class="text-muted d-block mb-1">Date: ${dateStr}</small>` : ''}
-                                    <a href="${link}" target="_blank"><i class="fa fa-download me-1"></i> Download</a>
-                                </div>
-                            `;
-                        }
-                    });
-
-                    if (nitCount === 0) {
-                        nitHTML = '<div class="text-center text-muted small pt-4">No NIT notices available at the moment.</div>';
-                    }
-                    if (noticeCount === 0) {
-                        noticeHTML = '<div class="text-center text-muted small pt-4">No general notices available at the moment.</div>';
-                    }
-
-                    nitContainer.innerHTML = nitHTML;
-                    noticesContainer.innerHTML = noticeHTML;
+                    renderNotices(snapshot);
                 }, (error) => {
-                    console.error("Firestore listener error:", error);
+                    console.warn("Primary path error:", error.code, error.message);
+                    if (error.code === 'permission-denied') {
+                        // Fallback check on root 'notices' collection in case rules are scoped there
+                        const fallbackRef = collection(db, 'notices');
+                        onSnapshot(fallbackRef, (fallbackSnap) => {
+                            renderNotices(fallbackSnap);
+                        }, (fallbackError) => {
+                            console.warn("Fallback path error:", fallbackError.code, fallbackError.message);
+                            showPermissionError();
+                        });
+                    } else {
+                        showPermissionError();
+                    }
                 });
 
             } catch (e) {
