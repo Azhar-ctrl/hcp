@@ -61,7 +61,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b-2 border-themeOrange">
                 <div class="flex items-center gap-3">
                     <!-- Home Button -->
-                    <a href="index.html" title="Go to Home" 
+                    <a id="homeButton" href="index.html" title="Go to Home" 
                        class="inline-flex items-center justify-center p-2.5 text-themeOrange hover:text-white bg-orange-50 hover:bg-themeOrange border border-orange-200 rounded-lg transition-all shadow-2xs active:scale-95 group">
                         <i class="fa-solid fa-house text-sm sm:text-base transition-transform group-hover:scale-110"></i>
                     </a>
@@ -204,6 +204,80 @@
         </div>
     </div>
 
+    <!-- Upload / Edit Notice Modal -->
+    <div id="uploadModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 opacity-0 pointer-events-none transition-all duration-200">
+        <div id="uploadModalContainer" class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl transform scale-95 transition-all duration-200">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-4">
+                <h3 id="modalHeaderTitle" class="text-lg font-bold text-gray-800 font-heading">
+                    Upload New Notice
+                </h3>
+                <button type="button" onclick="closeUploadModal()" class="text-gray-400 hover:text-gray-600 p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="itemForm" onsubmit="handleFormSubmit(event)" class="mt-4 space-y-4 text-xs sm:text-sm">
+                <input type="hidden" id="editId" value="">
+
+                <div>
+                    <label for="itemTitle" class="block text-xs font-bold text-gray-600 uppercase mb-1">
+                        Notice Title & Subject <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="itemTitle" required rows="3"
+                              placeholder="Enter notice title or subject..."
+                              class="w-full px-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="publishDate" class="block text-xs font-bold text-gray-600 uppercase mb-1">
+                            Publish Date <span class="text-red-500">*</span>
+                        </label>
+                        <input type="date" id="publishDate" required
+                               class="w-full px-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors">
+                    </div>
+                    <div>
+                        <label for="closingDate" class="block text-xs font-bold text-gray-600 uppercase mb-1">
+                            Closing Date
+                        </label>
+                        <input type="date" id="closingDate"
+                               class="w-full px-3 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-themeOrange transition-colors">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="fileInput" class="block text-xs font-bold text-gray-600 uppercase mb-1">
+                        Attach Document (PDF)
+                    </label>
+                    <input type="file" id="fileInput" accept=".pdf,application/pdf"
+                           class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-50 file:text-themeOrange hover:file:bg-orange-100 cursor-pointer border border-gray-200 rounded-lg bg-gray-50">
+                    
+                    <div id="editFilePreview" class="hidden mt-2 p-2.5 bg-orange-50/60 border border-orange-100 rounded-lg flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid fa-file-pdf text-red-500 text-sm shrink-0"></i>
+                            <span id="editFileName" class="text-xs text-gray-700 font-medium truncate">document.pdf</span>
+                        </div>
+                        <button type="button" id="editDownloadBtn" class="text-xs font-bold text-themeOrange hover:underline shrink-0">
+                            View / Download
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-4 border-t border-gray-100">
+                    <button type="button" onclick="closeUploadModal()"
+                            class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-lg transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveBtn"
+                            class="inline-flex items-center justify-center gap-2 bg-themeOrange hover:bg-themeOrangeHover text-white px-5 py-2 rounded-lg font-semibold text-xs transition-all shadow-sm active:scale-95 disabled:opacity-60">
+                        <i class="fa-solid fa-cloud-arrow-up text-xs"></i>
+                        <span id="saveBtnText">Save Notice</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Footer matching original reference -->
     <footer class="mt-8">
         <div class="bg-themeOrange text-white text-center py-4 px-4 rounded-xl shadow-xs">
@@ -231,7 +305,7 @@
             projectId: "harishchandrapur1",
             storageBucket: "harishchandrapur1.firebasestorage.app",
             messagingSenderId: "590408348445",
-            appId: "1:590408348445:web:ab04cdb1ec40652f4f67f4"
+            appId: "1:590408348445:web:3b041e230817ddfb4f67f4"
         };
 
         // Initialize Firebase
@@ -299,6 +373,10 @@
         // Initialize Application & Authenticate
         window.addEventListener('DOMContentLoaded', async () => {
             const isFromAdmin = document.referrer && document.referrer.includes('admin_index.html');
+            const homeButton = document.getElementById('homeButton');
+            if (homeButton) {
+                homeButton.href = isFromAdmin ? 'admin_index.html' : 'index.html';
+            }
             const isLoggedIn = isFromAdmin || localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
             const adminActions = document.getElementById('adminActions');
             if (!isLoggedIn && adminActions) {
@@ -776,15 +854,15 @@
             } catch (err) {
                 console.warn("Sign out warning:", err.message);
             }
-            // Redirect to Login.html and replace history so Back button won't reopen this page
+            // Redirect to index.html and replace history so Back button won't reopen this page
             try {
                 if (window.location.protocol === 'blob:') {
-                    alert('Logged out successfully! On your live server, this will redirect to Login.html.');
+                    alert('Session timed out. Logged out successfully! On your live server, this will redirect to index.html.');
                 } else {
-                    window.location.replace('Login.html');
+                    window.location.replace('index.html');
                 }
             } catch (err) {
-                console.warn("Redirect to Login.html failed:", err.message);
+                console.warn("Redirect to index.html failed:", err.message);
             }
         };
 
