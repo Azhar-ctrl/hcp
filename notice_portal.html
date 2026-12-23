@@ -411,9 +411,12 @@
                 snapshot.forEach((docSnap) => {
                     items.push({ id: docSnap.id, ...docSnap.data() });
                 });
+                // Sort permanently stored notices by newest first
+                items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+                useLocalStorageFallback = false;
                 renderTable();
             }, (error) => {
-                console.warn("Firestore sync warning/permission restriction, switching to persistent local storage mode:", error.message);
+                console.warn("Firestore sync warning (missing or insufficient permissions):", error.message);
                 useLocalStorageFallback = true;
                 
                 let localData = getLocalItems();
@@ -630,94 +633,49 @@
 
             try {
                 if (useLocalStorageFallback) {
-                    let localItems = getLocalItems();
-                    if (editId) {
-                        localItems = localItems.map(item => {
-                            if (item.id === editId) {
-                                return {
-                                    ...item,
-                                    type: 'notice',
-                                    title,
-                                    publishDate,
-                                    closingDate,
-                                    fileName: fileInput.files[0] ? fileName : (item.fileName || 'document.pdf'),
-                                    fileUrl: fileUrl || item.fileUrl || null,
-                                    fileData: fileData || item.fileData || null,
-                                    updatedAt: new Date().toISOString()
-                                };
-                            }
-                            return item;
-                        });
-                    } else {
-                        const newItem = {
-                            id: 'local-' + Date.now(),
-                            type: 'notice',
-                            title,
-                            publishDate,
-                            closingDate,
-                            fileName,
-                            fileUrl,
-                            fileData,
-                            createdAt: new Date().toISOString()
-                        };
-                        localItems.unshift(newItem);
-                    }
-                    saveLocalItems(localItems);
-                    items = localItems;
-                    renderTable();
-                } else {
-                    if (editId) {
-                        const docRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'notices', editId);
-                        const existingItem = items.find(i => i.id === editId);
-                        
-                        const updatePayload = {
-                            type: 'notice',
-                            title,
-                            publishDate,
-                            closingDate,
-                            fileName: fileInput.files[0] ? fileName : (existingItem ? existingItem.fileName : 'document.pdf'),
-                            updatedAt: new Date().toISOString()
-                        };
-
-                        if (fileUrl) updatePayload.fileUrl = fileUrl;
-                        if (fileData) updatePayload.fileData = fileData;
-
-                        await updateDoc(docRef, updatePayload);
-                    } else {
-                        const newPayload = {
-                            type: 'notice',
-                            title,
-                            publishDate,
-                            closingDate,
-                            fileName,
-                            createdAt: new Date().toISOString()
-                        };
-
-                        if (fileUrl) newPayload.fileUrl = fileUrl;
-                        if (fileData) newPayload.fileData = fileData;
-
-                        await addDoc(itemsCollectionRef, newPayload);
-                    }
+                    throw new Error("Firestore is currently unreachable. Please check your Firebase Firestore rules so notices can be saved permanently.");
                 }
+                if (editId) {
+                    const docRef = doc(db, 'artifacts', currentAppId, 'public', 'data', 'notices', editId);
+                    const existingItem = items.find(i => i.id === editId);
+                    
+                    const updatePayload = {
+                        type: 'notice',
+                        title,
+                        publishDate,
+                        closingDate,
+                        fileName: fileInput.files[0] ? fileName : (existingItem ? existingItem.fileName : 'document.pdf'),
+                        updatedAt: new Date().toISOString()
+                    };
+
+                    if (fileUrl) updatePayload.fileUrl = fileUrl;
+                    if (fileData) updatePayload.fileData = fileData;
+
+                    await updateDoc(docRef, updatePayload);
+                } else {
+                    const newPayload = {
+                        type: 'notice',
+                        title,
+                        publishDate,
+                        closingDate,
+                        fileName,
+                        createdAt: new Date().toISOString()
+                    };
+
+                    if (fileUrl) newPayload.fileUrl = fileUrl;
+                    if (fileData) newPayload.fileData = fileData;
+
+                    await addDoc(itemsCollectionRef, newPayload);
+                }
+                closeUploadModal();
             } catch (err) {
-                console.warn("Firestore write restricted, falling back to local storage:", err);
-                useLocalStorageFallback = true;
-                let localItems = getLocalItems();
-                const newItem = {
-                    id: 'local-' + Date.now(),
-                    type: 'notice', title, publishDate, closingDate, fileName, fileUrl, fileData,
-                    createdAt: new Date().toISOString()
-                };
-                localItems.unshift(newItem);
-                saveLocalItems(localItems);
-                items = localItems;
-                renderTable();
+                console.error("Permanent Firebase save failed:", err);
+                alert("Could not permanently save notice to Firebase: " + err.message);
             } finally {
                 if (saveBtn && saveBtnText) {
                     saveBtn.disabled = false;
                     saveBtnText.innerText = 'Save Notice';
                 }
-                closeUploadModal();
             }
         };
 
