@@ -298,7 +298,8 @@
 
         // Initialize Application & Authenticate
         window.addEventListener('DOMContentLoaded', async () => {
-            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
+            const isFromAdmin = document.referrer && document.referrer.includes('admin_index.html');
+            const isLoggedIn = isFromAdmin || localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
             const adminActions = document.getElementById('adminActions');
             if (!isLoggedIn && adminActions) {
                 adminActions.classList.add('hidden');
@@ -362,7 +363,8 @@
             const prevPageBtn = document.getElementById('prevPageBtn');
             const nextPageBtn = document.getElementById('nextPageBtn');
             const actionsHeader = document.getElementById('actionsHeader');
-            const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
+            const isFromAdmin = document.referrer && document.referrer.includes('admin_index.html');
+            const isLoggedIn = isFromAdmin || localStorage.getItem('isLoggedIn') === 'true' || sessionStorage.getItem('isLoggedIn') === 'true';
 
             if (actionsHeader) {
                 actionsHeader.innerText = isLoggedIn ? 'Actions' : 'Download Links';
