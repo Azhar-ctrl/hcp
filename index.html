@@ -295,7 +295,7 @@
                     </li>
                     
                     <li class="nav-item"><a class="nav-link" href="#">Tenders / NIT</a></li>
-                    <li class="nav-item"><a class="nav-link" href="notice_portal.html">Notice Board</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#">Notice Board</a></li>
                     
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Citizen Services</a>
@@ -608,24 +608,13 @@
                 }
                 
                 // Primary path
-                const noticesRef = collection(db, 'artifacts', appId, 'public', 'data', 'block_notices');
+                const noticesRef = collection(db, 'artifacts', 'harishchandrapur1', 'public', 'data', 'notices');
 
                 onSnapshot(noticesRef, (snapshot) => {
                     renderNotices(snapshot);
                 }, (error) => {
                     console.warn("Primary path error:", error.code, error.message);
-                    if (error.code === 'permission-denied') {
-                        // Fallback check on root 'notices' collection in case rules are scoped there
-                        const fallbackRef = collection(db, 'notices');
-                        onSnapshot(fallbackRef, (fallbackSnap) => {
-                            renderNotices(fallbackSnap);
-                        }, (fallbackError) => {
-                            console.warn("Fallback path error:", fallbackError.code, fallbackError.message);
-                            showPermissionError();
-                        });
-                    } else {
-                        showPermissionError();
-                    }
+                    showPermissionError();
                 });
 
             } catch (e) {
