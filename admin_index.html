@@ -331,7 +331,7 @@
                     </li>
                     
                     <li class="nav-item"><a class="nav-link" href="#">Tenders / NIT</a></li>
-                    <li class="nav-item"><a class="nav-link" href="notice_portal.html" onclick="return openPage(event, 'notice_portal.html')">Notice Board</a></li>
+                    <li class="nav-item"><a class="nav-link" href="notice_portal.html">Notice Board</a></li>
                     
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">Citizen Services</a>
@@ -434,19 +434,10 @@
                                 <div class="notice-card-header-orange">
                                     <i class="fa-solid fa-bell me-2"></i> Latest Notices
                                 </div>
-                                <div class="notice-card-body">
-                                    
-                                    <div class="notice-item">
-                                        <h6>Self Enumeration Work Flow</h6>
-                                        <a href="#">Download</a>
+                                <div class="notice-card-body" id="latest-notices-body">
+                                    <div class="text-center text-muted small py-4">
+                                        <i class="fa-solid fa-spinner fa-spin me-1"></i> Loading notices...
                                     </div>
-
-                                    <div class="notice-item">
-                                        <h6>CESUS 2027 SELF ENUMERATION</h6>
-                                        <p>CESUS 2027 SELF ENUMERATION - TO BE STARTED ON 1ST AUGUST 2026</p>
-                                        <a href="#">Download</a>
-                                    </div>
-
                                 </div>
                             </div>
                         </div>
@@ -522,6 +513,198 @@
 
     <!-- Bootstrap JS Bundle CDN & JavaScript for Indian Date/Time -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const container = document.getElementById('latest-notices-body');
+
+        async function loadNotices() {
+            try {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyB8AaQk4sJ4WzluvyBceZOCBrZrFCsugU0",
+                    authDomain: "harishchandrapur1.firebaseapp.com",
+                    databaseURL: "https://harishchandrapur1-default-rtdb.firebaseio.com",
+                    projectId: "harishchandrapur1",
+                    storageBucket: "harishchandrapur1.firebasestorage.app",
+                    messagingSenderId: "590408348445",
+                    appId: "1:590408348445:web:3b041e230817ddfb4f67f4"
+                };
+
+                const app = initializeApp(firebaseConfig);
+                const db = getFirestore(app);
+
+                // Listen directly to /artifacts/harishchandrapur1/public/data/notices
+                const noticesRef = collection(db, 'artifacts', 'harishchandrapur1', 'public', 'data', 'notices');
+
+                onSnapshot(
+                    noticesRef,
+                    (snapshot) => {
+                        if (!container) return;
+
+                        if (snapshot.empty) {
+                            container.innerHTML = '<div class="text-center text-muted small pt-4">No notices available at the moment.</div>';
+                            return;
+                        }
+
+                        // Collect and sort notices in memory (newest first)
+                        const notices = [];
+                        snapshot.forEach((doc) => {
+                            notices.push({ id: doc.id, ...doc.data() });
+                        });
+
+                        notices.sort((a, b) => {
+                            const dateA = a.createdAt?.seconds ? a.createdAt.seconds * 1000 : new Date(a.date || a.createdAt || 0).getTime();
+                            const dateB = b.createdAt?.seconds ? b.createdAt.seconds * 1000 : new Date(b.date || b.createdAt || 0).getTime();
+                            return dateB - dateA;
+                        });
+
+                        container.innerHTML = notices.map((notice) => {
+                            const title = notice.title || notice.heading || notice.subject || notice.name || 'Untitled Notice';
+                            const memoNo = notice.memoNo || notice.noticeNo || notice.referenceNo || '';
+                            const fileName = notice.fileName || notice.originalFileName || title;
+                            const rawDate = notice.date || notice.publishedDate || notice.noticeDate || notice.createdAt;
+                            let formattedDate = '';
+                            if (rawDate) {
+                                const d = rawDate?.seconds ? new Date(rawDate.seconds * 1000) : new Date(rawDate);
+                                if (!isNaN(d.getTime())) {
+                                    formattedDate = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+                                } else if (typeof rawDate === 'string') {
+                                    formattedDate = rawDate;
+                                }
+                            }
+
+                            const link = notice.fileUrl || notice.fileURL || notice.url || notice.link || notice.downloadUrl || notice.downloadURL || notice.pdfUrl || notice.attachment || notice.attachmentUrl || notice.fileData || '';
+                            const hasLink = Boolean(link && link !== '#');
+                            const safeTitle = escapeHtml(title);
+                            const safeFileName = escapeHtml(fileName);
+                            const safeLink = escapeHtml(link);
+
+                            return `
+                                <div class="notice-item">
+                                    <h6>${safeTitle}</h6>
+                                    ${(memoNo || formattedDate) ? `
+                                        <div class="d-flex flex-wrap gap-2 mb-1 small text-muted">
+                                            ${memoNo ? `<span><i class="fa-solid fa-hashtag me-1"></i>${escapeHtml(memoNo)}</span>` : ''}
+                                            ${formattedDate ? `<span><i class="fa-regular fa-calendar me-1"></i>${escapeHtml(formattedDate)}</span>` : ''}
+                                        </div>
+                                    ` : ''}
+                                    ${hasLink ? `
+                                        <div class="d-flex flex-wrap gap-3 mt-2">
+                                            <a href="${safeLink}" target="_blank" rel="noopener noreferrer" data-view-url="${safeLink}" class="notice-view-link">
+                                                <i class="fa-solid fa-eye me-1"></i>View
+                                            </a>
+                                            <a href="${safeLink}" data-download-url="${safeLink}" data-download-name="${safeFileName}" class="notice-download-link">
+                                                <i class="fa-solid fa-download me-1"></i>Download
+                                            </a>
+                                        </div>
+                                    ` : `<span class="text-muted small">No attachment available</span>`}
+                                </div>
+                            `;
+                        }).join('');
+
+                        // Attach View handler: let normal http/https links open natively in a new tab,
+                        // and convert base64 data URLs to a Blob URL so browsers open them properly in a new tab.
+                        container.querySelectorAll('.notice-view-link').forEach((btn) => {
+                            btn.addEventListener('click', (e) => {
+                                const url = btn.getAttribute('data-view-url');
+                                if (!url) {
+                                    e.preventDefault();
+                                    return;
+                                }
+
+                                if (url.startsWith('data:')) {
+                                    e.preventDefault();
+                                    try {
+                                        const parts = url.split(',');
+                                        const byteString = atob(parts[1]);
+                                        const mimeMatch = parts[0].match(/:(.*?);/);
+                                        const mimeString = mimeMatch ? mimeMatch[1] : 'application/pdf';
+                                        const ab = new ArrayBuffer(byteString.length);
+                                        const ia = new Uint8Array(ab);
+                                        for (let i = 0; i < byteString.length; i++) {
+                                            ia[i] = byteString.charCodeAt(i);
+                                        }
+                                        const blob = new Blob([ab], { type: mimeString });
+                                        const blobUrl = URL.createObjectURL(blob);
+                                        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+                                        setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+                                    } catch (err) {
+                                        window.open(url, '_blank', 'noopener,noreferrer');
+                                    }
+                                }
+                            });
+                        });
+
+                        // Attach proper download handler for cross-origin / Firebase Storage / data URL files
+                        container.querySelectorAll('.notice-download-link').forEach((btn) => {
+                            btn.addEventListener('click', async (e) => {
+                                e.preventDefault();
+                                const url = btn.getAttribute('data-download-url');
+                                const rawName = btn.getAttribute('data-download-name') || 'notice';
+                                if (!url) return;
+
+                                const safeBaseName = rawName.replace(/[^a-z0-9_\-. ]/gi, '_').trim() || 'notice';
+
+                                try {
+                                    if (url.startsWith('data:')) {
+                                        const a = document.createElement('a');
+                                        a.href = url;
+                                        a.download = safeBaseName;
+                                        document.body.appendChild(a);
+                                        a.click();
+                                        a.remove();
+                                        return;
+                                    }
+
+                                    const res = await fetch(url);
+                                    if (!res.ok) throw new Error('Fetch failed');
+                                    const blob = await res.blob();
+                                    const blobUrl = URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = blobUrl;
+                                    a.download = safeBaseName;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    a.remove();
+                                    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+                                } catch (err) {
+                                    // Fallback: open directly in a new tab if CORS blocks blob fetch
+                                    window.open(url, '_blank', 'noopener,noreferrer');
+                                }
+                            });
+                        });
+                    },
+                    (error) => {
+                        if (error && error.code === 'permission-denied') {
+                            console.warn('Firestore permission denied for /artifacts/harishchandrapur1/public/data/notices. Check your Firestore security rules.');
+                            if (container) {
+                                container.innerHTML = '<div class="text-center text-muted small pt-4">Notices are currently unavailable (insufficient Firestore permissions).</div>';
+                            }
+                            return;
+                        }
+                        console.error('Error fetching notices from Firestore:', error);
+                        if (container) {
+                            container.innerHTML = '<div class="text-center text-danger small pt-4">Failed to load notices.</div>';
+                        }
+                    }
+                );
+            } catch (err) {
+                console.error('Firestore initialization error:', err);
+                if (container) {
+                    container.innerHTML = '<div class="text-center text-danger small pt-4">Unable to connect to notices database.</div>';
+                }
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = String(text);
+            return div.innerHTML;
+        }
+
+        loadNotices();
+    </script>
     <script>
         function updateDateTime() {
             const options = {
